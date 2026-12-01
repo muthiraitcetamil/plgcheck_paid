@@ -1,0 +1,17 @@
+{% extends "adminportal/base.html" %}
+{% block title %}User management{% endblock %}
+{% block content %}
+<h1>User Management</h1>
+<div style="display:flex;justify-content:space-between;align-items:end;gap:.6rem;flex-wrap:wrap">
+  <form method="get" style="display:flex;gap:.6rem;flex:1;min-width:200px"><input name="q" type="text" value="{{ q }}" placeholder="Name, username or email"><button class="btn ghost">Search</button></form>
+  <a class="btn" href="{% url 'ap_student_add' %}">+ Add New User</a>
+</div>
+<div class="card wrap" style="margin-top:1rem"><table>
+<tr><th>Name</th><th>Email</th><th>Username</th><th>Role</th><th>Scans</th><th>Status</th><th></th></tr>
+{% for u in page %}<tr><td>{{ u.full_name|default:"—" }}</td><td>{{ u.email }}</td><td>{{ u.username }}</td><td>{{ u.get_affiliation_display }}</td>
+<td>{{ u.n_docs }}</td><td>{% if u.is_active %}<span class="badge green">Active</span>{% else %}<span class="badge red">Inactive</span>{% endif %}</td>
+<td><a href="{% url 'ap_student' u.pk %}">Open</a></td></tr>
+{% empty %}<tr><td colspan="7" class="help">No students yet.</td></tr>{% endfor %}
+</table>
+<div class="pager">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&q={{ q }}">← Prev</a>{% endif %}<span class="help">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?page={{ page.next_page_number }}&q={{ q }}">Next →</a>{% endif %}</div></div>
+{% endblock %}

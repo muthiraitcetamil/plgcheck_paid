@@ -1,0 +1,25 @@
+{% extends "adminportal/base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<h1>System activity analytics</h1>
+<div class="kpis">
+  <div class="kpi"><span>Queries today</span><b>{{ today_q }}</b></div>
+  <div class="kpi"><span>Queries this month</span><b>{{ month_q }}</b></div>
+</div>
+<div class="grid2">
+  <div class="card"><h2>Daily API usage (14 days)</h2>
+    <svg viewBox="0 0 620 200" width="100%" role="img" aria-label="Submissions per day">
+      <line x1="40" y1="170" x2="600" y2="170" stroke="#dbe2ee"/><line x1="40" y1="20" x2="40" y2="170" stroke="#dbe2ee"/>
+      <polyline fill="none" stroke="#1a56db" stroke-width="2.5" points="{{ chart }}"/>
+    </svg>
+  </div>
+  <div class="card"><h2>Language distribution</h2>
+    <svg width="150" height="150" viewBox="0 0 120 120" style="display:block;margin:0 auto">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#e6ebf0" stroke-width="14"/>
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#1a56db" stroke-width="14" stroke-dasharray="{{ tamil_dash }} 339.29" transform="rotate(-90 60 60)"/>
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#178a55" stroke-width="14" stroke-dasharray="{{ english_dash }} 339.29" stroke-dashoffset="-{{ tamil_dash }}" transform="rotate(-90 60 60)"/>
+    </svg>
+    <p style="text-align:center"><span class="badge blue">Tamil {{ tamil_pct }}%</span><span class="badge green">English {{ english_pct }}%</span><span class="badge purple">Mixed {{ mixed_pct }}%</span></p>
+  </div>
+</div>
+{% endblock %}

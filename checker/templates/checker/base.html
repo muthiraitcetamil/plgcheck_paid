@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PlagCheck Pro{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'adminportal/admin.css' %}">
+</head>
+<body><div class="shell">
+<nav class="side" aria-label="Student navigation">
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2f6bff"/><circle cx="10.5" cy="10.5" r="4.5" fill="none" stroke="#fff" stroke-width="1.8"/><line x1="14" y1="14" x2="18" y2="18" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span>PlagCheck Pro<small>User Portal</small></span></div>
+  <a href="{% url 'dashboard' %}" class="{% if nav == 'dashboard' %}on{% endif %}">Dashboard</a>
+  <a href="{% url 'upload' %}" class="{% if nav == 'upload' %}on{% endif %}">New Scan</a>
+  <a href="{% url 'history' %}" class="{% if nav == 'history' %}on{% endif %}">Scan History</a>
+  <a href="{% url 'payments' %}" class="{% if nav == 'payments' %}on{% endif %}">Payments</a>
+  <a href="{% url 'profile' %}" class="{% if nav == 'profile' %}on{% endif %}">Profile</a>
+  <a href="{% url 'account_password' %}" class="{% if nav == 'settings' %}on{% endif %}">Settings</a>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
+</nav>
+<div class="main">
+  <div class="bar"><span>Hello, <b>{{ request.user.username }}</b></span></div>
+  <div class="content">
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</div></div></body></html>

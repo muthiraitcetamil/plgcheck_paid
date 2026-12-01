@@ -1,0 +1,10 @@
+{% extends "checker/base.html" %}
+{% block content %}
+<h1>Daily limit reached</h1>
+<div class="card">
+  <p><span class="badge red">Quota Exceeded</span></p>
+  <p>You've used all {{ exc.limit }} free scans allowed today.</p>
+  <p>Your quota resets at <b>{{ exc.next_reset|date:"d M Y, H:i" }}</b> (local time).</p>
+  <p><a class="btn ghost" href="{% url 'dashboard' %}">Back to dashboard</a></p>
+</div>
+{% endblock %}

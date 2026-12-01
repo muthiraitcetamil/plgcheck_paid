@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@page{size:A4;margin:18mm 16mm}
+body{font-family:"Noto Sans Tamil","Noto Sans","DejaVu Sans",sans-serif;color:#17212e;font-size:10.5pt;line-height:1.6}
+h1{font-size:20pt;margin:0 0 4pt}h2{font-size:13pt;margin:16pt 0 6pt}
+.pb{page-break-after:always}
+.head{border-bottom:3px solid {{ band_color }};padding-bottom:8pt;margin-bottom:16pt}
+table{width:100%;border-collapse:collapse;font-size:9pt}
+th,td{border-bottom:1px solid #d9dfe6;padding:4pt 5pt;text-align:left;vertical-align:top}
+tr{page-break-inside:avoid}
+table.layout,table.layout td{border:0;padding:0}
+.bar{height:7pt;background:#e6ebf0;border-radius:4pt}.bar i{display:block;height:7pt;background:{{ band_color }};border-radius:4pt}
+.metric b{display:block;font-size:15pt}.metric span{font-size:8.5pt;color:#5d6b7c}
+.metric{border-left:3px solid #d9dfe6;padding-left:8pt}
+.text{white-space:pre-wrap;word-break:break-word;font-size:10pt}
+mark{padding:0 1pt}.c0{background:#ffe08a}.c1{background:#bfe3ff}.c2{background:#ffc7c7}.c3{background:#c9f0d3}.c4{background:#e3d1ff}.c5{background:#ffd9b0}
+sup.cite{font-size:7pt;color:#0e6b73;font-weight:bold}
+.mono{font-family:monospace;font-size:7.5pt;word-break:break-all;color:#555}
+.url{color:#5d6b7c;word-break:break-all}
+</style></head><body>
+
+<section class="pb">
+  <div class="head"><h1>PLAGIARISM CHECK REPORT</h1></div>
+
+  <table class="layout">
+    <tr>
+      <td style="width:170pt;vertical-align:middle">
+        <svg width="140" height="140" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="54" fill="none" stroke="#e6ebf0" stroke-width="12"/>
+          <circle cx="60" cy="60" r="54" fill="none" stroke="{{ band_color }}" stroke-width="12"
+                  stroke-dasharray="{{ dash }} 339.29" transform="rotate(-90 60 60)"/>
+          <text x="60" y="66" text-anchor="middle" font-size="22" font-weight="bold" fill="{{ band_color }}">{{ sim }}%</text>
+        </svg>
+      </td>
+      <td style="vertical-align:middle">
+        <div>Document: <b>{{ s.title }}</b></div>
+        <div>Submission #{{ s.pk }}</div>
+        <div>Checked {{ s.completed_at|date:"d M Y, H:i" }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="layout" style="margin:16pt 0">
+    <tr>
+      <td class="metric" style="width:25%"><b>{{ s.word_count }}</b><span>words</span></td>
+      <td class="metric" style="width:25%"><b>{{ s.page_count }}</b><span>pages</span></td>
+      <td class="metric" style="width:25%"><b>{{ matched_words }}</b><span>matched words</span></td>
+      <td class="metric" style="width:25%"><b>{{ matched_sources }}</b><span>sources</span></td>
+    </tr>
+  </table>
+
+  <h2>Top matched sources</h2>
+  <table>
+    {% for r in top_sources %}
+    <tr><td style="width:7%">[{{ r.n }}]</td>
+        <td>{{ r.domain }}<br><span class="url">{{ r.url|truncatechars:70 }}</span></td>
+        <td style="width:24%"><div class="bar"><i style="width:{{ r.percent }}%"></i></div></td>
+        <td style="width:9%;text-align:right">{{ r.percent }}%</td></tr>
+    {% empty %}<tr><td>No matching sources found.</td></tr>{% endfor %}
+  </table>
+</section>
+
+<section class="pb">
+  <h2>Annotated document</h2>
+  <div class="text">{{ highlighted }}</div>
+</section>
+
+<section>
+  <h2>All matched sources</h2>
+  <table><tr><th>Ref</th><th>Source</th><th style="width:9%">Words</th><th style="width:9%">Match</th></tr>
+  {% for r in sources %}<tr><td>[{{ r.n }}]</td><td>{{ r.domain }}<br><span class="mono">{{ r.url }}</span></td><td>{{ r.words }}</td><td>{{ r.percent }}%</td></tr>{% endfor %}
+  </table>
+</section>
+</body></html>

@@ -1,0 +1,13 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Report verification · PlagCheck Pro{% endblock %}
+{% block body %}
+<div class="authcard"><div class="card">
+  <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#178a55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h1>Report Verification</h1>
+  <p><span class="badge green">Valid certificate</span></p>
+  <p style="text-align:left">Certificate ID: <b>{{ cert_id }}</b><br>
+  Document: <b>{{ s.title }}</b> ({{ s.word_count }} words)<br>
+  Similarity: <b>{{ s.similarity_percent }}%</b><br>
+  Checked on: {{ s.completed_at|date:"d M Y H:i" }}</p>
+</div></div>
+{% endblock %}

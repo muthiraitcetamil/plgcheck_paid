@@ -1,0 +1,23 @@
+{% extends "adminportal/base.html" %}
+{% block title %}Revenue{% endblock %}
+{% block content %}
+<h1>Revenue</h1>
+{% if pending_upi %}<div class="warn">{{ pending_upi }} backup-UPI payment(s) are waiting for you. <a href="{% url 'ap_payments' %}">Review now</a></div>{% endif %}
+<div class="kpis">
+  <div class="kpi"><span>Collected</span><b>₹{{ collected|floatformat:2 }}</b></div>
+  <div class="kpi"><span>Refunded</span><b>₹{{ refunded|floatformat:2 }}</b></div>
+  <div class="kpi"><span>Search cost ({{ queries }} searches)</span><b>₹{{ cost|floatformat:2 }}</b></div>
+  <div class="kpi"><span>Profit</span><b>₹{{ profit|floatformat:2 }}</b></div>
+  <div class="kpi"><span>Paid scans</span><b>{{ paid_scans }}</b></div>
+  <div class="kpi"><span>Free scans</span><b>{{ free_scans }}</b></div>
+</div>
+<div class="two">
+  <div class="card"><h2>By payment method</h2><table>
+    {% for g in by_gw %}<tr><td>{{ g.label }}</td><td>{{ g.n }} payment{{ g.n|pluralize }}</td><td>₹{{ g.total|floatformat:2 }}</td></tr>
+    {% empty %}<tr><td class="help">No payments yet.</td></tr>{% endfor %}</table></div>
+  <div class="card"><h2>Download</h2><p class="help">All payments with receipt numbers.</p><a class="btn ghost sm" href="{% url 'ap_report' 'payments' %}">Payments CSV</a></div>
+</div>
+<div class="card wrap"><h2>Last 30 days</h2><table><tr><th>Date</th><th>Collected</th><th>Search cost</th><th>Net</th></tr>
+{% for r in days %}<tr><td>{{ r.d|date:"d M" }}</td><td>₹{{ r.rev|floatformat:2 }}</td><td>₹{{ r.cost|floatformat:2 }}</td><td>₹{{ r.net|floatformat:2 }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

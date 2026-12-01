@@ -1,0 +1,66 @@
+{% extends "adminportal/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if section == "payments" %}<div class="card help">Paid mode is <b>off</b> by default: every scan stays free until you switch it on here. A gateway is offered to students only when it is switched on <b>and</b> all of its keys are entered. If a gateway is down, checkout still shows the others and the backup UPI.</div>{% endif %}
+{% if section == "system" %}<div class="card">Turning scanning off blocks new uploads system-wide (students see a maintenance message) but does not affect reports already generated.</div>{% endif %}
+<form method="post" autocomplete="off">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for legend, fields, hint in groups %}
+  <fieldset{% if legend|slice:":5" == "Email" %} id="email"{% endif %}><legend>{{ legend }}</legend>
+    {% if hint %}<p class="help">{{ hint }}</p>{% endif %}
+    {% for f in fields %}
+      {% if f.field.widget.input_type == "checkbox" %}
+        <div class="check row"><span>{{ f.label }}</span><label class="switch">{{ f }}<span class="slider"></span></label></div>
+      {% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
+      {% if f.help_text %}<div class="help">{{ f.help_text }}</div>{% endif %}{{ f.errors }}
+      {% if f.name in secrets_set %}
+        <p><button type="submit" formaction="{% url 'ap_secret_remove' f.name %}" formnovalidate class="btn red sm"
+          onclick="return confirm('Remove this saved key? This cannot be undone.')">Remove saved key</button></p>
+      {% endif %}
+    {% endfor %}
+    {% if legend == "Serper API Management" %}
+      <div class="kpis" style="margin-top:.6rem">
+        <div class="kpi"><span>Key status</span><b>{% if cfg.serper_api_key %}Active{% else %}Not set{% endif %}</b></div>
+        <div class="kpi"><span>Queries this month</span><b>{{ month_queries }}</b></div>
+      </div>
+      <p class="help">USD \u2192 INR rate last updated: <b id="fxwhen">{{ cfg.usd_rate_updated|date:"d M Y H:i"|default:"never" }}</b>
+        <button type="button" class="btn ghost sm" id="fxbtn">Refresh rate now</button> <span id="fxres"></span></p>
+      <p class="help">Saving a new API key automatically starts every document that was waiting for one.</p>
+      <p><button type="button" class="btn ghost" id="test">[ TEST SERPER API KEY ]</button> <span id="result" class="help"></span></p>
+    {% endif %}
+    {% if legend|slice:":5" == "Email" %}
+      <p class="help">Gmail: turn on 2-Step Verification, create an <b>App Password</b> (16 letters) and paste it as the passcode. You can test with what you typed before saving.</p>
+      <label for="test_to">Send test email to</label><input id="test_to" type="text" value="{{ request.user.email }}">
+      <p><button type="button" class="btn ghost" id="etest">[ SEND TEST EMAIL ]</button> <span id="eresult" class="help"></span></p>
+    {% endif %}
+  </fieldset>
+  {% endfor %}
+  <button class="btn">Save settings</button>
+</form>
+{% if section == "system" %}
+<script>
+const csrf = "{{ csrf_token }}";
+document.getElementById('test').onclick = async () => {
+  const out = document.getElementById('result'); out.textContent = 'Testing…';
+  const r = await fetch("{% url 'ap_serper_test' %}", {method:'POST', headers:{'X-CSRFToken':csrf},
+    body:new URLSearchParams({key: document.getElementById('id_serper_api_key').value})});
+  const d = await r.json(); out.textContent = (d.ok ? '✅ ' : '❌ ') + d.message;
+};
+document.getElementById('fxbtn').onclick = async () => {
+  const out = document.getElementById('fxres'); out.textContent = 'Looking up\u2026';
+  const r = await fetch("{% url 'ap_fx_refresh' %}", {method:'POST', headers:{'X-CSRFToken':csrf}});
+  const d = await r.json(); out.textContent = (d.ok ? '\u2705 ' : '\u274c ') + d.message;
+  if (d.ok) { document.getElementById('id_usd_to_inr').value = d.rate; document.getElementById('fxwhen').textContent = 'just now'; }
+};
+document.getElementById('etest').onclick = async () => {
+  const out = document.getElementById('eresult'); out.textContent = 'Sending\u2026';
+  const g = id => (document.getElementById(id) || {}).value || '';
+  const r = await fetch("{% url 'ap_email_test' %}", {method:'POST', headers:{'X-CSRFToken':csrf},
+    body:new URLSearchParams({user:g('id_email_host_user'), password:g('id_email_host_password'),
+      host:g('id_email_host'), port:g('id_email_port'), to:g('test_to')})});
+  const d = await r.json(); out.textContent = (d.ok ? '\u2705 ' : '\u274c ') + d.message;
+};
+</script>
+{% endif %}
+{% endblock %}

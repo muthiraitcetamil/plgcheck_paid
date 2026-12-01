@@ -1,0 +1,18 @@
+{% extends "checker/base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<h1>Profile</h1>
+<div class="two">
+  <div class="card"><h2 style="margin-top:0">Account</h2>
+    <p>Username: <b>{{ user.username }}</b><br>Email: <b>{{ user.email }}</b><br>Joined: {{ user.date_joined|date:"d M Y" }}</p>
+    <a class="btn ghost sm" href="{% url 'account_password' %}">Change password</a>
+  </div>
+  <div class="card"><h2 style="margin-top:0">Edit details</h2>
+    <form method="post">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for f in form %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}{% endfor %}
+      <p><button class="btn">Save changes</button></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

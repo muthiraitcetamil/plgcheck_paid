@@ -1,0 +1,39 @@
+{% extends "checker/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+{% if not system_enabled %}<div class="warn">Scanning is temporarily paused by the administrator. You can still view past reports.</div>{% endif %}
+<div class="kpis">
+  {% if paid_mode %}<div class="kpi"><span>Free scans left today</span><b>{{ free_left }}</b></div>
+  {% else %}<div class="kpi"><span>Today's scans</span><b>{{ used }} / {{ quota }}</b></div>{% endif %}
+  <div class="kpi"><span>Total scans</span><b>{{ total }}</b></div>
+  <div class="kpi"><span>Quota resets</span><b>at midnight</b></div>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Quick actions</h2>
+  <div class="two">
+    <a class="btn" href="{% url 'upload' %}">📄 Upload document</a>
+    <a class="btn ghost" href="{% url 'upload' %}">✍️ Paste text</a>
+  </div>
+  <p class="help" style="margin-top:.6rem">Already have a completed scan? Open it from Scan History to upload a revised version. 100% free — no payment ever required.</p>
+</div>
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2 style="margin:0">Recent scans</h2><a href="{% url 'history' %}" class="help">View all →</a>
+  </div>
+  {% if subs %}
+  <div class="wrap"><table>
+  <tr><th>Document</th><th>Status</th><th>Similarity</th><th>Date</th><th></th></tr>
+  {% for s in subs %}
+  <tr>
+    <td>{{ s.title }}</td>
+    <td>{% include "checker/_badge.html" with badge=s.badge chips=s.chips %}</td>
+    <td>{% if s.similarity_percent is not None %}{{ s.similarity_percent }}%{% else %}—{% endif %}</td>
+    <td>{{ s.created_at|date:"d M Y" }}</td>
+    <td><a href="{% url 'detail' s.pk %}">Open</a></td>
+  </tr>
+  {% endfor %}
+  </table></div>
+  {% else %}<p class="help">Nothing scanned yet. Upload a document or paste text to check for plagiarism.</p>{% endif %}
+</div>
+{% endblock %}

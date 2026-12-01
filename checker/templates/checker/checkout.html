@@ -1,0 +1,77 @@
+{% extends "checker/base.html" %}
+{% block title %}Pay{% endblock %}
+{% block content %}
+<h1>Pay for “{{ s.title }}”</h1>
+<div class="card">
+  <div style="font-size:2rem;font-weight:800">₹{{ s.fee_inr|floatformat:2 }}</div>
+  <p class="help">{{ s.page_count }} page(s){% if s.is_revision %} · revision price{% endif %}. Your document is searched only after the payment is confirmed.</p>
+  {% if s.payment_note %}<div class="msg error"><b>Your last payment could not be verified.</b> {{ s.payment_note }}</div>{% endif %}
+</div>
+
+{% if s.status == "verification" %}
+  <div class="card"><span class="badge orange">Payment Verification Pending</span>
+  <p>We received your payment proof{% if pending %} (UTR {{ pending.utr }}){% endif %}. An administrator will verify it, and your check starts right after.</p>
+  <a class="btn ghost" href="{% url 'detail' s.pk %}">Back to the document</a></div>
+{% else %}
+  {% if gateways %}
+  <div class="card"><h2 style="margin-top:0">Pay online</h2>
+    <p class="help">UPI, cards, net banking and wallets. Your check starts automatically when the payment is confirmed.</p>
+    <div id="gw-buttons" style="display:flex;gap:.6rem;flex-wrap:wrap">
+      {% for name, label in gateways %}<button class="btn gw" data-gw="{{ name }}">Pay with {{ label }}</button>{% endfor %}
+    </div>
+    <p id="gw-msg" class="help" role="status"></p>
+  </div>
+  {% endif %}
+
+  {% if upi_ok %}
+  <div class="card"><h2 style="margin-top:0">{% if gateways %}Backup: {% endif %}Pay by UPI</h2>
+    <p class="help">Pay exactly <b>₹{{ s.fee_inr|floatformat:2 }}</b> using any UPI app, then send us the payment details. We verify it by hand, so it takes longer than paying online.</p>
+    <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center">
+      <img src="{% url 'upi_qr' s.pk %}" alt="UPI QR code" width="190" height="190" style="border:1px solid var(--line);border-radius:8px">
+      <div><p>UPI ID: <b>{{ upi_id }}</b>{% if upi_name %}<br>Name: {{ upi_name }}{% endif %}</p>
+        <a class="btn ghost" href="{{ upi_link }}">Open my UPI app</a></div>
+    </div>
+    <form method="post" enctype="multipart/form-data" action="{% url 'upi_proof' s.pk %}">{% csrf_token %}
+      <label for="id_utr">12-digit UTR / reference number</label>
+      <input id="id_utr" name="utr" type="text" inputmode="numeric" pattern="[0-9]{12}" minlength="12" maxlength="12" required>
+      <label for="id_proof">Payment screenshot or receipt (.jpg, .png, .pdf)</label>
+      <input id="id_proof" name="proof" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
+      <p><button class="btn">Submit payment proof</button></p>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if not gateways and not upi_ok %}<div class="card">Payments are temporarily unavailable. Please contact the administrator.</div>{% endif %}
+{% endif %}
+
+<script>
+const csrf = "{{ csrf_token }}", msg = document.getElementById('gw-msg');
+const say = t => { if (msg) msg.textContent = t; };
+const load = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+const enable = () => document.querySelectorAll('.gw').forEach(x => x.disabled = false);
+document.querySelectorAll('.gw').forEach(b => b.addEventListener('click', async () => {
+  document.querySelectorAll('.gw').forEach(x => x.disabled = true); say('Starting the payment…');
+  try {
+    const r = await fetch("/submission/{{ s.pk }}/pay/" + b.dataset.gw + "/", {method:'POST', headers:{'X-CSRFToken':csrf}});
+    const d = await r.json();
+    if (!d.ok) { say(d.error || 'This payment method failed. Please choose another.'); enable(); return; }
+    if (d.type === 'razorpay') {
+      await load('https://checkout.razorpay.com/v1/checkout.js');
+      new Razorpay({key:d.key, amount:d.amount, currency:d.currency, order_id:d.order_id, name:d.name, description:d.description,
+        prefill:{email:d.email, contact:d.contact},
+        handler: async resp => { say('Confirming your payment…');
+          await fetch("{% url 'razorpay_verify' %}", {method:'POST', headers:{'X-CSRFToken':csrf,'Content-Type':'application/json'}, body:JSON.stringify(resp)});
+          location.href = "/submission/{{ s.pk }}/"; },
+        modal:{ondismiss: () => { say(''); enable(); }}}).open();
+    } else if (d.type === 'cashfree') {
+      await load('https://sdk.cashfree.com/js/v3/cashfree.js');
+      Cashfree({mode:d.mode}).checkout({paymentSessionId:d.session_id, redirectTarget:'_self'});
+    } else if (d.type === 'payu') {
+      const f = document.createElement('form'); f.method = 'POST'; f.action = d.action;
+      Object.entries(d.fields).forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); });
+      document.body.appendChild(f); f.submit();
+    }
+  } catch (e) { say('Could not start this payment. Please choose another way to pay.'); enable(); }
+}));
+</script>
+{% endblock %}

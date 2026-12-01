@@ -1,0 +1,29 @@
+{% load static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Admin{% endblock %} · PlagCheck Pro</title><link rel="stylesheet" href="{% static 'adminportal/admin.css' %}"></head>
+<body><div class="shell">
+<nav class="side" aria-label="Admin navigation">
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2f6bff"/><circle cx="10.5" cy="10.5" r="4.5" fill="none" stroke="#fff" stroke-width="1.8"/><line x1="14" y1="14" x2="18" y2="18" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span>PlagCheck Pro<small>Admin Panel</small></span></div>
+  <a href="{% url 'ap_dashboard' %}" class="{% if nav == 'dashboard' %}on{% endif %}">Dashboard</a>
+  <a href="{% url 'ap_documents' %}" class="{% if nav == 'documents' %}on{% endif %}">Document Review {% if attention_count %}<span class="count">{{ attention_count }}</span>{% endif %}</a>
+  <a href="{% url 'ap_payments' %}" class="{% if nav == 'payments' %}on{% endif %}">Payments {% if pending_upi %}<span class="count">{{ pending_upi }}</span>{% endif %}</a>
+  <a href="{% url 'ap_students' %}" class="{% if nav == 'students' %}on{% endif %}">User Management</a>
+  <h6>Configuration</h6>
+  <a href="{% url 'ap_settings' 'system' %}" class="{% if nav == 'set_system' %}on{% endif %}">System Settings</a>
+  <a href="{% url 'ap_settings' 'payments' %}" class="{% if nav == 'set_payments' %}on{% endif %}">Payments &amp; Pricing</a>
+  <a href="{% url 'ap_settings' 'system' %}#email">Email Settings</a>
+  <h6>Insights</h6>
+  <a href="{% url 'ap_revenue' %}" class="{% if nav == 'revenue' %}on{% endif %}">Revenue</a>
+  <a href="{% url 'ap_analytics' %}" class="{% if nav == 'analytics' %}on{% endif %}">Analytics</a>
+  <a href="{% url 'ap_reports' %}" class="{% if nav == 'reports' %}on{% endif %}">Reports</a>
+  <a href="{% url 'ap_logs' %}" class="{% if nav == 'logs' %}on{% endif %}">System Logs</a>
+  <a href="{% url 'ap_password' %}" class="{% if nav == 'password' %}on{% endif %}">Change Password</a>
+  <form method="post" action="{% url 'ap_logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
+  <!-- <p class="help" style="margin:1.2rem .7rem;color:#7f93bd">Build {{ app_build }}</p> -->
+</nav>
+<div class="main">
+  <div class="bar"><span>Signed in as <b>{{ request.user.username }}</b></span></div>
+  <div class="content">
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</div></div></body></html>

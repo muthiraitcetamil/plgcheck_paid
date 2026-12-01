@@ -1,0 +1,20 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Receipt {{ pay.receipt_no }}{% endblock %}
+{% block body %}
+<div class="authcard"><div class="card" style="text-align:left;max-width:520px">
+  <h1 style="margin-top:0">Payment receipt</h1>
+  <!-- <p class="help">{{ institution }}</p> -->
+  <table>
+    <tr><td>Receipt no.</td><td><b>{{ pay.receipt_no }}</b></td></tr>
+    <tr><td>Date</td><td>{{ pay.paid_at|date:"d M Y, H:i" }}</td></tr>
+    <tr><td>Name</td><td>{{ s.user.display_name }}</td></tr>
+    <tr><td>Document</td><td>{{ s.title }} ({{ s.page_count }} page{{ s.page_count|pluralize }})</td></tr>
+    <tr><td>Paid through</td><td>{{ pay.get_gateway_display }}</td></tr>
+    <tr><td>Reference</td><td>{% if pay.utr %}UTR {{ pay.utr }}{% else %}{{ pay.gateway_payment_id|default:pay.order_id }}{% endif %}</td></tr>
+    <tr><td>Amount paid</td><td><b>₹{{ pay.amount_inr|floatformat:2 }}</b></td></tr>
+    {% if pay.status == "refunded" %}<tr><td>Status</td><td>Refunded {{ pay.refunded_at|date:"d M Y" }}</td></tr>{% endif %}
+  </table>
+  <p class="help">This is a payment receipt, not a tax invoice.</p>
+  <p><button class="btn" onclick="window.print()">Print</button> <a class="btn ghost" href="{% url 'payments' %}">Back</a></p>
+</div></div>
+{% endblock %}

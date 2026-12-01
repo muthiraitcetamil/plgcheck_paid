@@ -1,0 +1,19 @@
+{% load static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Login</title><link rel="stylesheet" href="{% static 'adminportal/admin.css' %}"></head>
+<body><div class="login">
+  <section class="hero">
+    <svg width="70" height="70" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2f6bff"/><circle cx="10.5" cy="10.5" r="4.5" fill="none" stroke="#fff" stroke-width="1.8"/><line x1="14" y1="14" x2="18" y2="18" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <h1>PlagCheck Pro</h1><div>Admin Portal</div>
+    <p style="opacity:.75;margin-top:1.5rem">System Management · Monitoring · Control</p>
+  </section>
+  <section class="form">
+    <form method="post">{% csrf_token %}
+      <h1>Admin Login</h1><p class="help">Enter your admin credentials.</p>
+      {% if form.errors %}<div class="flag">{% for e in form.non_field_errors %}{{ e }}{% empty %}Enter a valid username and password.{% endfor %}</div>{% endif %}
+      <label for="id_username">Admin Username</label><input id="id_username" name="username" type="text" autocomplete="username" autofocus required>
+      <label for="id_password">Password</label><input id="id_password" name="password" type="password" autocomplete="current-password" required>
+      <p><button class="btn" style="width:100%">Login</button></p>
+      <p class="help" style="text-align:center">Restricted access · Only for authorized personnel</p>
+    </form>
+  </section>
+</div></body></html>

@@ -1,0 +1,16 @@
+{% extends "adminportal/base.html" %}
+{% block title %}System Logs{% endblock %}
+{% block content %}
+<h1>System Logs</h1>
+<div style="display:flex;justify-content:space-between;align-items:end;gap:.6rem;flex-wrap:wrap">
+  <form method="get" style="display:flex;gap:.6rem;flex:1;min-width:200px"><input name="q" type="text" value="{{ q }}" placeholder="Search action, detail or admin username"><button class="btn ghost">Search</button></form>
+  <a class="btn ghost" href="{% url 'ap_report' 'system-log' %}">Download CSV</a>
+</div>
+<p class="help">Showing {{ shown }} of {{ total }} log entries{% if shown < total %} (most recent {{ shown }} \u2014 download the CSV for the full history){% endif %}.</p>
+<div class="card wrap"><table>
+<tr><th>Date</th><th>Admin</th><th>Action</th><th>Detail</th></tr>
+{% for a in rows %}
+<tr><td>{{ a.created_at|date:"d M Y H:i" }}</td><td>{{ a.actor.username|default:"system" }}</td><td>{{ a.action }}</td><td>{{ a.detail }}</td></tr>
+{% empty %}<tr><td colspan="4" class="help">No log entries yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

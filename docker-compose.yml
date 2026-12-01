@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_DB: tamilcheck, POSTGRES_USER: tamilcheck, POSTGRES_PASSWORD: tamilcheck}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+  web:
+    build: .
+    command: sh -c "python manage.py migrate && gunicorn config.wsgi:application -b 0.0.0.0:8000 --workers 3 --timeout 300"
+    env_file: .env
+    environment: &env
+      DB_NAME: tamilcheck
+      DB_USER: tamilcheck
+      DB_PASSWORD: tamilcheck
+      DB_HOST: db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_EAGER: "0"
+      DJANGO_DEBUG: "0"
+    volumes: [media:/app/media]
+    ports: ["8000:8000"]
+    depends_on: [db, redis]
+  worker:
+    build: .
+    command: celery -A config worker -l info
+    env_file: .env
+    environment: *env
+    volumes: [media:/app/media]
+    depends_on: [db, redis]
+volumes: {pgdata: {}, media: {}}

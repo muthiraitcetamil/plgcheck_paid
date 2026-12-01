@@ -1,0 +1,14 @@
+{% extends "adminportal/base.html" %}
+{% block title %}{{ u.username }}{% endblock %}
+{% block content %}
+<h1>{{ u.full_name|default:u.username }}</h1>
+<div class="two"><div class="card"><h2>Account</h2>
+<p>{{ u.email }}<br>{{ u.phone }}<br>{{ u.get_affiliation_display }} · joined {{ u.date_joined|date:"d M Y" }}<br>Last login: {{ u.last_login|date:"d M Y H:i"|default:"never" }}</p>
+<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="toggle_active"><button class="btn ghost sm">{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>
+<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="reset_password"><button class="btn ghost sm">Send password reset</button></form>
+<form method="post" style="display:inline" onsubmit="return confirm('Set a new temporary password for this student? Their old password stops working.')">{% csrf_token %}<input type="hidden" name="action" value="temp_password"><button class="btn ghost sm">Set temporary password</button></form>
+<form method="post" style="display:inline" onsubmit="return confirm('DELETE {{ u.username }} and all of their documents? This cannot be undone.')">{% csrf_token %}<input type="hidden" name="action" value="delete_user"><button class="btn red sm">Delete user</button></form></div>
+<div class="card"><h2>Quota</h2><div class="kpis"><div class="kpi"><span>Scans today</span><b>{{ today_count }} / {{ quota }}</b></div><div class="kpi"><span>Total scans</span><b>{{ subs|length }}</b></div></div></div></div>
+<div class="card wrap"><h2>Submissions</h2><table><tr><th>#</th><th>Document</th><th>Date</th><th>Status</th><th>Similarity</th></tr>
+{% for s in subs %}<tr><td><a href="{% url 'ap_document' s.pk %}">{{ s.pk }}</a></td><td>{{ s.title }}</td><td>{{ s.created_at|date:"d M Y" }}</td><td>{{ s.get_status_display }}</td><td>{% if s.similarity_percent is not None %}{{ s.similarity_percent }}%{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="help">None.</td></tr>{% endfor %}</table></div>
+{% endblock %}

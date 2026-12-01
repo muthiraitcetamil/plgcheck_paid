@@ -1,0 +1,24 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Sign up · PlagCheck Pro{% endblock %}
+{% block body %}
+<div class="login">
+  <section class="hero light">
+    <svg width="70" height="70" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" style="fill:#2f6bff"/><circle cx="10.5" cy="10.5" r="4.5" fill="none" stroke="#fff" stroke-width="1.8"/><line x1="14" y1="14" x2="18" y2="18" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <h1>Check for Plagiarism</h1><div>Make Your Work Original</div>
+    <p style="opacity:.7;margin-top:1.5rem">Upload your document, scan for plagiarism, and get detailed similarity report.</p>
+    <p class="help" style="margin-top:2rem">100% Free · No Payment · Secure</p>
+  </section>
+  <section class="form">
+    <form method="post" style="max-width:400px">{% csrf_token %}
+      <h1>Create Your Account</h1><p class="help">Join and start checking your documents for plagiarism.</p>
+      {{ form.non_field_errors }}
+      {% for f in form %}
+        <label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+        {% if f.help_text %}<div class="help">{{ f.help_text|safe }}</div>{% endif %}{{ f.errors }}
+      {% endfor %}
+      <p style="margin-top:1rem"><button class="btn" style="width:100%">Create Account</button></p>
+      <p class="help" style="text-align:center">Already have an account? <a href="{% url 'login' %}">Login</a></p>
+    </form>
+  </section>
+</div>
+{% endblock %}

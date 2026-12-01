@@ -1,0 +1,18 @@
+{% extends "adminportal/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<div class="grid2">
+  <div class="card"><h2>Daily Scan Report</h2><p class="help">All submissions for a chosen day.</p>
+    <form method="get" action="{% url 'ap_report' 'daily-scans' %}" style="display:flex;gap:.5rem">
+      <input type="date" name="date" value="{{ today }}"><button class="btn ghost sm">Download</button></form></div>
+  <div class="card"><h2>User Activity Report</h2><p class="help">Total scans and last activity per student.</p>
+    <a class="btn ghost sm" href="{% url 'ap_report' 'user-activity' %}">Download</a></div>
+  <div class="card"><h2>API Usage Report</h2><p class="help">Serper queries and cost, grouped by day.</p>
+    <a class="btn ghost sm" href="{% url 'ap_report' 'api-usage' %}">Download</a></div>
+  <div class="card"><h2>Payments Report</h2><p class="help">Every payment with receipt number, method, amount and status.</p>
+    <a class="btn ghost sm" href="{% url 'ap_report' 'payments' %}">Download</a></div>
+  <div class="card"><h2>System Log Report</h2><p class="help">Admin actions audit trail (latest 2,000 entries).</p>
+    <a class="btn ghost sm" href="{% url 'ap_report' 'system-log' %}">Download</a></div>
+</div>
+{% endblock %}

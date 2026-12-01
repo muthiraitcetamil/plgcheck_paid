@@ -1,0 +1,26 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Log in · PlagCheck Pro{% endblock %}
+{% block body %}
+<div class="login">
+  <section class="hero light">
+    <svg width="70" height="70" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" style="fill:#2f6bff"/><circle cx="10.5" cy="10.5" r="4.5" fill="none" stroke="#fff" stroke-width="1.8"/><line x1="14" y1="14" x2="18" y2="18" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <h1>Check for Plagiarism</h1><div>Make Your Work Original</div>
+    <p style="opacity:.7;margin-top:1.5rem">Upload your document, scan for plagiarism, and get detailed similarity report.</p>
+    <p class="help" style="margin-top:2rem">100% Free · No Payment · Secure</p>
+  </section>
+  <section class="form">
+    <form method="post">{% csrf_token %}
+      <h1>User Login</h1><p class="help">Access your account to continue.</p>
+      {{ form.non_field_errors }}
+      <label for="id_username">Username</label><input id="id_username" name="username" type="text" autocomplete="username" autofocus required>
+      <label for="id_password">Password</label><input id="id_password" name="password" type="password" autocomplete="current-password" required>
+      <p style="display:flex;justify-content:space-between;align-items:center;margin-top:.5rem">
+        <label style="display:flex;gap:.4rem;align-items:center;font-weight:400;margin:0"><input type="checkbox" style="width:auto" name="remember"> Remember me</label>
+        <a href="{% url 'password_reset' %}">Forgot password?</a>
+      </p>
+      <p><button class="btn" style="width:100%">Login</button></p>
+      <p class="help" style="text-align:center">Don't have an account? <a href="{% url 'signup' %}">Sign Up</a></p>
+    </form>
+  </section>
+</div>
+{% endblock %}

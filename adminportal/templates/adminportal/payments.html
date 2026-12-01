@@ -1,0 +1,56 @@
+{% extends "adminportal/base.html" %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1>Payments</h1>
+<div class="tabs">
+  <a class="{% if tab == 'upi' %}on{% endif %}" href="?tab=upi">Backup UPI to check{% if pending_upi %} ({{ pending_upi }}){% endif %}</a>
+  <a class="{% if tab == 'razorpay' %}on{% endif %}" href="?tab=razorpay">Razorpay</a>
+  <a class="{% if tab == 'cashfree' %}on{% endif %}" href="?tab=cashfree">Cashfree</a>
+  <a class="{% if tab == 'payu' %}on{% endif %}" href="?tab=payu">PayU</a>
+  <a class="{% if tab == 'all' %}on{% endif %}" href="?tab=all">All</a>
+</div>
+<div class="card wrap"><table>
+<tr><th>Receipt</th><th>Student</th><th>Document</th><th>Method</th><th>Amount</th><th>Reference</th><th>Status</th><th>Date</th><th></th></tr>
+{% for p in page %}
+<tr><td>{{ p.receipt_no }}</td><td>{{ p.submission.user.username }}</td>
+<td><a href="{% url 'ap_document' p.submission_id %}">#{{ p.submission_id }} {{ p.submission.title|truncatechars:24 }}</a></td>
+<td>{{ p.get_gateway_display }}{% if p.test_mode %} <span class="help">(test)</span>{% endif %}</td><td>₹{{ p.amount_inr }}</td>
+<td>{% if p.utr %}UTR {{ p.utr }}{% else %}{{ p.gateway_payment_id|default:p.order_id }}{% endif %}</td>
+<td>{{ p.get_status_display }}{% if p.note %}<br><span class="help">{{ p.note|truncatechars:70 }}</span>{% endif %}</td>
+<td>{{ p.created_at|date:"d M H:i" }}</td>
+<td>{% if p.status == "pending" %}<button class="btn sm" onclick="document.getElementById('r{{ p.pk }}').showModal()">Review</button>
+    {% elif p.status == "paid" %}<button class="btn ghost sm" onclick="document.getElementById('f{{ p.pk }}').showModal()">Mark refunded</button>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="9" class="help">Nothing here.</td></tr>{% endfor %}
+</table>
+<div class="pager">{% if page.has_previous %}<a href="?tab={{ tab }}&page={{ page.previous_page_number }}">← Prev</a>{% endif %}
+<span class="help">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?tab={{ tab }}&page={{ page.next_page_number }}">Next →</a>{% endif %}</div></div>
+
+{% for p in page %}
+{% if p.status == "pending" %}
+<dialog id="r{{ p.pk }}">
+  <h2>Review payment · {{ p.submission.user.username }}</h2>
+  <p>Document: <b>#{{ p.submission_id }} {{ p.submission.title }}</b><br>Expected amount: <b>₹{{ p.amount_inr }}</b><br>UTR: <b>{{ p.utr }}</b></p>
+  {% if p.proof.name|lower|slice:"-4:" == ".pdf" %}<p><a href="{% url 'ap_payment_proof' p.pk %}" target="_blank" rel="noopener">Open uploaded PDF receipt</a></p>
+  {% else %}<img src="{% url 'ap_payment_proof' p.pk %}" alt="Payment proof screenshot">{% endif %}
+  <p class="help">Check the amount and UTR against your bank / UPI app before approving.</p>
+  <div class="two" style="margin-top:.8rem">
+    <form method="post" action="{% url 'ap_payment_approve' p.pk %}">{% csrf_token %}<button class="btn green" style="width:100%">[ Approve &amp; start check ]</button></form>
+    <form method="post" action="{% url 'ap_payment_reject' p.pk %}">{% csrf_token %}
+      <input type="text" name="reason" list="reasons" placeholder="Reason for rejection" required>
+      <datalist id="reasons"><option value="Invalid UTR"><option value="Amount mismatch"><option value="Unreadable screenshot"></datalist>
+      <button class="btn red" style="width:100%;margin-top:.4rem">[ Reject payment ]</button></form>
+  </div>
+  <form method="dialog" style="margin-top:.6rem"><button class="btn ghost sm">Close</button></form>
+</dialog>
+{% elif p.status == "paid" %}
+<dialog id="f{{ p.pk }}">
+  <h2>Mark {{ p.receipt_no }} as refunded</h2>
+  <p class="help">This only <b>records</b> the refund. You must send the ₹{{ p.amount_inr }} back yourself, through the gateway dashboard or UPI.</p>
+  <form method="post" action="{% url 'ap_payment_refund' p.pk %}">{% csrf_token %}<input type="hidden" name="next" value="?tab={{ tab }}">
+    <input type="text" name="note" placeholder="Note (for example: duplicate payment)">
+    <p><button class="btn red">Mark as refunded</button></p></form>
+  <form method="dialog"><button class="btn ghost sm">Close</button></form>
+</dialog>
+{% endif %}
+{% endfor %}
+{% endblock %}

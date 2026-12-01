@@ -1,0 +1,34 @@
+{% extends "checker/base.html" %}
+{% block title %}New Scan{% endblock %}
+{% block content %}
+<h1>{% if parent %}Upload revised version{% else %}New Scan{% endif %}</h1>
+{% if parent %}<div class="card">Revision of <b>#{{ parent.pk }} {{ parent.title }}</b>. Unchanged sentences reuse the previous scan's matches automatically.</div>{% endif %}
+{% if paid_mode %}<div class="card">Free scans today: <b>{{ free_left }}</b> left (free for documents up to {{ cfg.free_max_pages }} page{{ cfg.free_max_pages|pluralize }} / {{ cfg.free_max_words }} words). Larger documents show their price before you pay. Up to {{ cfg.max_pages_per_scan }} pages per document.</div>
+{% else %}<div class="card">Today's usage: <b>{{ remaining }}</b> of {{ cfg.daily_quota_per_user }} free scans left · up to {{ cfg.max_pages_per_scan }} pages / {{ cfg.max_words_per_scan|floatformat:0 }} words per scan.</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}{{ form.title.errors }}
+
+  <div class="tabs" id="mode-tabs">
+    <button type="button" class="on" data-m="file">File Upload</button>
+    <button type="button" data-m="text">Paste Text</button>
+  </div>
+  <div id="m-file">
+    <label for="{{ form.file.id_for_label }}">{{ form.file.label }}</label>{{ form.file }}{{ form.file.errors }}
+    <p class="help">Supports PDF, DOCX, TXT (Max 10MB)</p>
+  </div>
+  <div id="m-text" hidden>
+    <label for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>{{ form.text }}{{ form.text.errors }}
+  </div>
+
+  <p style="margin-top:1rem"><button class="btn">{% if parent %}Upload revised version{% else %}Upload &amp; Scan{% endif %}</button></p>
+</form>
+<script>
+document.querySelectorAll('#mode-tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#mode-tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('m-file').hidden = b.dataset.m !== 'file';
+  document.getElementById('m-text').hidden = b.dataset.m !== 'text';
+}));
+</script>
+{% endblock %}

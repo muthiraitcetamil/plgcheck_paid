@@ -1,0 +1,14 @@
+{% extends "checker/base.html" %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1>Payments</h1>
+<div class="card wrap"><table>
+<tr><th>Receipt</th><th>Date</th><th>Document</th><th>Method</th><th>Amount</th><th>Status</th><th></th></tr>
+{% for p in pays %}
+<tr><td>{{ p.receipt_no }}</td><td>{{ p.created_at|date:"d M Y H:i" }}</td>
+<td><a href="{% url 'detail' p.submission_id %}">{{ p.submission.title }}</a></td><td>{{ p.get_gateway_display }}</td>
+<td>₹{{ p.amount_inr|floatformat:2 }}</td><td>{{ p.get_status_display }}</td>
+<td>{% if p.status == "paid" or p.status == "refunded" %}<a href="{% url 'receipt' p.pk %}">Receipt</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="help">No payments yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

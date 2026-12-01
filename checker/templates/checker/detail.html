@@ -1,0 +1,70 @@
+{% extends "checker/base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block content %}
+<h1>{{ s.title }}</h1>
+<p>{% include "checker/_badge.html" %}</p>
+
+<div class="card metrics">
+  <div><b>{{ s.word_count }}</b><span>words</span></div>
+  <div><b>{{ s.page_count }}</b><span>pages</span></div>
+  <div><b>{{ s.language }}</b><span>language</span></div>
+  <div><b>{% widthratio s.file_size 1024 1 %} KB</b><span>file size</span></div>
+  <div><b>{{ s.created_at|date:"d M Y H:i" }}</b><span>submitted</span></div>
+</div>
+
+{% if s.status == "payment" %}
+  <div class="card">
+    {% if s.payment_note %}<div class="msg error"><b>Your payment could not be verified.</b> {{ s.payment_note }}</div>{% endif %}
+    <div style="font-size:2rem;font-weight:800">₹{{ s.fee_inr|floatformat:2 }}</div>
+    <p class="help">Fee to check this document{% if s.is_revision %} (revision price){% endif %}. It is searched only after the payment is confirmed.</p>
+    <a class="btn" href="{% url 'checkout' s.pk %}">Pay ₹{{ s.fee_inr|floatformat:2 }}</a>
+  </div>
+{% elif s.status == "verification" %}
+  <div class="card"><span class="badge orange">Payment Verification Pending</span>
+    <p>We received your payment proof. An administrator will verify it, and your check starts right after.</p></div>
+{% elif s.status == "queued" %}
+  <div class="card">Your document is in the queue and will start scanning shortly.</div>
+{% elif s.status == "processing" %}
+  <div class="card">Your document is being checked against web sources. You can leave this page and come back later.
+    <div style="background:#e6ecf6;border-radius:6px;height:10px;margin-top:.7rem"><div id="bar" style="width:{{ s.progress }}%;height:10px;border-radius:6px;background:#1a56db;transition:width .6s"></div></div>
+    <div class="help"><span id="pct">{{ s.progress }}</span>% done</div></div>
+{% elif s.status == "failed" %}
+  <div class="card">The check could not be completed.
+    {% if s.scan_unlocked %}Your payment is safe and you will <b>not</b> be charged again.
+    <form method="post" action="{% url 'retry' s.pk %}" style="margin-top:.6rem">{% csrf_token %}<button class="btn">Try again (free)</button></form>
+    {% else %}Please contact the administrator.{% endif %}</div>
+{% elif s.status == "completed" %}
+  <div class="card" style="display:flex;gap:2rem;align-items:center;flex-wrap:wrap">
+    <div><div class="score" style="color:{{ band_color }}">{{ s.similarity_percent }}%</div><div class="help">{{ band_label }}</div></div>
+    <div style="margin-left:auto;display:flex;gap:.6rem;flex-wrap:wrap">
+      <a class="btn" href="{% url 'report_pdf' s.pk %}">Download official PDF report</a>
+      <a class="btn ghost" href="{% url 'revise' s.pk %}">Upload revised version</a>
+      {% if s.file %}<a class="btn ghost" href="{% url 'download_original' s.pk %}">Original file</a>{% endif %}
+    </div>
+  </div>
+  <h2>Highlighted document</h2>
+  <div class="viewer">{{ highlighted }}</div>
+  <h2>Matched sources</h2>
+  {% if sources %}
+  <div class="wrap"><table>
+    <tr><th>Ref</th><th>Source</th><th>Words</th><th>Match</th></tr>
+    {% for r in sources %}
+    <tr><td>[{{ r.n }}]</td>
+        <td><a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.domain }}</a><br><span class="help">{{ r.title|truncatechars:90 }}</span></td>
+        <td>{{ r.words }}</td><td>{{ r.percent }}%</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="help">No matching sources were found.</p>{% endif %}
+{% endif %}
+
+{% if s.status == "queued" or s.status == "processing" or s.status == "payment" or s.status == "verification" %}
+<script>
+setInterval(async () => {
+  const r = await fetch("{% url 'status_json' s.pk %}"); const d = await r.json();
+  if (d.status !== "{{ s.status }}") { location.reload(); return; }
+  const bar = document.getElementById('bar');
+  if (bar) { bar.style.width = d.progress + '%'; document.getElementById('pct').textContent = d.progress; }
+}, 2000);
+</script>
+{% endif %}
+{% endblock %}

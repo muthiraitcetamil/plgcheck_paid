@@ -1,0 +1,65 @@
+{% extends "adminportal/base.html" %}
+{% block title %}Document #{{ s.pk }}{% endblock %}
+{% block content %}
+<h1>Document #{{ s.pk }} · {{ s.title }}</h1>
+<p>{% include "adminportal/_badge.html" %} <span class="help">by {{ s.user.username }} · {{ s.created_at|date:"d M Y H:i" }}</span></p>
+
+{% if s.integrity_flags %}
+<div class="flag"><b>🚩 Anti-cheating flags detected</b><ul style="margin:.4rem 0 0">
+  {% if s.integrity_flags.zero_width %}<li>Zero-width characters: {{ s.integrity_flags.zero_width.count }} ({{ s.integrity_flags.zero_width.types|join:", " }})</li>{% endif %}
+  {% if s.integrity_flags.homoglyphs %}<li>Unicode homoglyph substitutions in {{ s.integrity_flags.homoglyphs.count }} words, e.g. {{ s.integrity_flags.homoglyphs.samples|join:", " }}</li>{% endif %}
+  {% if s.integrity_flags.hidden_text %}<li>Hidden text: {{ s.integrity_flags.hidden_text.count }} characters</li>{% endif %}
+</ul></div>
+{% endif %}
+{% if delta %}<div class="card"><span class="badge purple">Revision</span> {{ delta }}</div>{% endif %}
+
+<div class="tabs" id="tabs">
+  <button class="on" data-t="overview">Overview</button><button data-t="raw">Extracted text</button>
+  <button data-t="clean">Normalised text</button><button data-t="hist">Revision history</button>
+</div>
+
+<div id="t-overview">
+<div class="two">
+  <div class="card"><h2>File</h2>
+    <p>{{ s.file_type|upper }}{% if s.original_filename %} · {{ s.original_filename }}{% endif %} · {% widthratio s.file_size 1024 1 %} KB<br>
+    {{ s.page_count }} pages · {{ s.word_count }} words · {{ s.sentence_count }} sentences<br>Language: <b>{{ s.language }}</b></p>
+    {% if s.file %}<a class="btn ghost sm" href="{% url 'ap_document_download' s.pk %}">📥 Download original</a>{% endif %}
+  </div>
+  <div class="card"><h2>Scan settings used</h2>
+    <p>{{ s.exclusion_summary }}</p>
+    <p class="help">Estimated Serper queries planned: {{ s.est_queries }}{% if scan_seconds %}<br>Scan completed in {{ scan_seconds|floatformat:0 }}s{% endif %}</p>
+  </div>
+</div>
+<div class="card"><h2>Payment &amp; scan lock</h2>
+  <p>Fee: <b>₹{{ s.fee_inr }}</b>{% if s.fee_overridden %} <span class="badge orange">override</span>{% endif %}
+  · {% if s.scan_unlocked %}<span class="badge green">Unlocked</span> ({{ s.unlock_reason }}, {{ s.unlocked_at|date:"d M H:i" }}){% else %}<span class="badge red">Locked</span> no search runs until it is paid or approved{% endif %}</p>
+  {% if bd %}<p class="help">Price: {{ bd.pages }} page(s) · base ₹{{ bd.base_fee }} + ₹{{ bd.per_page }}/page = ₹{{ bd.gross }}{% if bd.revision_discount != "0.00" %} − revision discount ₹{{ bd.revision_discount }}{% endif %} → ₹{{ bd.total }}</p>{% endif %}
+  {% if s.status == "payment" %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="set_fee">
+    <label for="amount">Set the fee (₹). 0 = free check, starts it now</label><input id="amount" type="number" step="0.01" min="0" name="amount" value="{{ s.fee_inr }}">
+    <label for="note">Note (audit log)</label><input id="note" type="text" name="note" placeholder="e.g. institutional discount">
+    <p><button class="btn">Save fee</button></p></form>{% endif %}
+  {% if payments %}<table style="margin-top:.6rem"><tr><th>Receipt</th><th>Method</th><th>Amount</th><th>Status</th><th>Reference</th><th>Date</th></tr>
+  {% for p in payments %}<tr><td>{{ p.receipt_no }}</td><td>{{ p.get_gateway_display }}</td><td>₹{{ p.amount_inr }}</td><td>{{ p.get_status_display }}{% if p.note %}<br><span class="help">{{ p.note }}</span>{% endif %}</td>
+  <td>{% if p.utr %}UTR {{ p.utr }}{% else %}{{ p.gateway_payment_id|default:p.order_id }}{% endif %}</td><td>{{ p.created_at|date:"d M H:i" }}</td></tr>{% endfor %}</table>{% endif %}
+</div>
+<div class="card"><h2>Scan status</h2>
+  <p>{% if s.similarity_percent is not None %}Similarity: <b>{{ s.similarity_percent }}%</b> · {{ matches }} matched passages{% else %}Not completed yet.{% endif %}</p>
+  {% if s.error_message %}<div class="flag">{{ s.error_message }}</div>{% endif %}
+  {% if s.scan_unlocked %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="rescan"><button class="btn">🔄 Re-run Scan</button> <span class="help">Full re-scan; no student re-upload needed.</span></form>{% endif %}
+</div>
+</div>
+
+<div id="t-raw" hidden><div class="card"><pre class="txt">{{ s.raw_text }}</pre></div></div>
+<div id="t-clean" hidden><div class="card"><pre class="txt">{{ s.text }}</pre></div></div>
+<div id="t-hist" hidden><div class="card">
+  {% if s.parent %}<p>Revision of <a href="{% url 'ap_document' s.parent_id %}">#{{ s.parent_id }} {{ s.parent.title }}</a></p>{% endif %}
+  {% for r in revisions %}<p>Revised in <a href="{% url 'ap_document' r.pk %}">#{{ r.pk }} {{ r.title }}</a> ({{ r.created_at|date:"d M Y" }})</p>{% endfor %}
+  {% if not s.parent and not revisions %}<p class="help">No revisions.</p>{% endif %}
+</div></div>
+<script>
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  ['overview','raw','clean','hist'].forEach(t => document.getElementById('t-'+t).hidden = (t !== b.dataset.t));
+}));
+</script>
+{% endblock %}
